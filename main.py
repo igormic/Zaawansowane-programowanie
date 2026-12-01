@@ -1,19 +1,12 @@
-import csv
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from database import Base, engine, get_db
 from models import Link, Movie, Rating, Tag
 
-app = FastAPI(title="Movies REST API")
+Base.metadata.create_all(bind=engine)
 
-
-def load_csv_as_objects(filepath: str, model_cls, column_keys: list[str]) -> list[dict]:
-    serialized_items = []
-    with open(filepath, mode="r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            args = [row[col] for col in column_keys]
-            obj = model_cls(*args)
-            serialized_items.append(obj.__dict__)
-    return serialized_items
+app = FastAPI(title="Movies REST API (SQLite + SQLAlchemy)")
 
 
 @app.get("/")
@@ -22,36 +15,20 @@ def root():
 
 
 @app.get("/movies")
-def get_movies():
-    return load_csv_as_objects(
-        "data/movies.csv",
-        Movie,
-        ["movieId", "title", "genres"]
-    )
+def get_movies(db: Session = Depends(get_db)):
+    return db.scalars(select(Movie)).all()
 
 
 @app.get("/links")
-def get_links():
-    return load_csv_as_objects(
-        "data/links.csv",
-        Link,
-        ["movieId", "imdbId", "tmdbId"]
-    )
+def get_links(db: Session = Depends(get_db)):
+    return db.scalars(select(Link)).all()
 
 
 @app.get("/ratings")
-def get_ratings():
-    return load_csv_as_objects(
-        "data/ratings.csv",
-        Rating,
-        ["userId", "movieId", "rating", "timestamp"]
-    )
+def get_ratings(db: Session = Depends(get_db)):
+    return db.scalars(select(Rating)).all()
 
 
 @app.get("/tags")
-def get_tags():
-    return load_csv_as_objects(
-        "data/tags.csv",
-        Tag,
-        ["userId", "movieId", "tag", "timestamp"]
-    )
+def get_tags(db: Session = Depends(get_db)):
+    return db.scalars(select(Tag)).all()

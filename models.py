@@ -1,28 +1,45 @@
-class Movie:
-    def __init__(self, movie_id: str, title: str, genres: str):
-        self.movieId = int(movie_id)
-        self.title = title
-        self.genres = genres.split("|") if genres else []
+from sqlalchemy import Float, ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column
+from database import Base
 
 
-class Link:
-    def __init__(self, movie_id: str, imdb_id: str, tmdb_id: str):
-        self.movieId = int(movie_id)
-        self.imdbId = imdb_id
-        self.tmdbId = int(tmdb_id) if tmdb_id else None
+class Movie(Base):
+    __tablename__ = "movies"
+
+    movieId: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    title: Mapped[str] = mapped_column(String, nullable=False)
+    genres: Mapped[str] = mapped_column(String, nullable=False)
 
 
-class Rating:
-    def __init__(self, user_id: str, movie_id: str, rating: str, timestamp: str):
-        self.userId = int(user_id)
-        self.movieId = int(movie_id)
-        self.rating = float(rating)
-        self.timestamp = int(timestamp)
+class Link(Base):
+    __tablename__ = "links"
+
+    movieId: Mapped[int] = mapped_column(
+        Integer, ForeignKey("movies.movieId"), primary_key=True
+    )
+    imdbId: Mapped[str] = mapped_column(String, nullable=False)
+    tmdbId: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
-class Tag:
-    def __init__(self, user_id: str, movie_id: str, tag: str, timestamp: str):
-        self.userId = int(user_id)
-        self.movieId = int(movie_id)
-        self.tag = tag
-        self.timestamp = int(timestamp)
+class Rating(Base):
+    __tablename__ = "ratings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    userId: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    movieId: Mapped[int] = mapped_column(
+        Integer, ForeignKey("movies.movieId"), index=True, nullable=False
+    )
+    rating: Mapped[float] = mapped_column(Float, nullable=False)
+    timestamp: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Tag(Base):
+    __tablename__ = "tags"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    userId: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    movieId: Mapped[int] = mapped_column(
+        Integer, ForeignKey("movies.movieId"), index=True, nullable=False
+    )
+    tag: Mapped[str] = mapped_column(String, nullable=False)
+    timestamp: Mapped[int] = mapped_column(Integer, nullable=False)
